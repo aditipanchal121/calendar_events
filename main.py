@@ -23,8 +23,15 @@ from panchang_trigger.schedule import Event, build_events, drik_getter
 
 
 def load_config(path: Path) -> dict:
-    with path.open("rb") as f:
-        return tomllib.load(f)
+    try:
+        with path.open("rb") as f:
+            return tomllib.load(f)
+    except tomllib.TOMLDecodeError as e:
+        hint = ""
+        if "overwrite" in str(e):
+            hint = ("\nA key appears twice in the same [section], e.g. two 'type =' lines. "
+                    "Keep only one.")
+        sys.exit(f"Error in {path}: {e}{hint}")
 
 
 def main(argv: list[str] | None = None) -> int:
