@@ -1,0 +1,11 @@
+# Files not uploaded when deploying the Cloud Run function.
+.git/
+.gitignore
+.venv/
+__pycache__/
+.pytest_cache/
+tests/
+config.toml
+config.example.toml
+fired_events.json
+*.md

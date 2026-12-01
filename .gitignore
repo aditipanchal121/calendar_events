@@ -3,3 +3,4 @@ fired_events.json
 __pycache__/
 .venv/
 .pytest_cache/
+trigger-urls.json

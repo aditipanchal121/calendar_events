@@ -80,3 +80,7 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+# Entry point for the Google Cloud deployment (see cloud/SETUP.md).
+from panchang_trigger.cloud import plan_http  # noqa: E402,F401

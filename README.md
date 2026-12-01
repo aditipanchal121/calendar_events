@@ -35,3 +35,7 @@ python main.py fire rahu_kalam       # test one action now
 python main.py run                   # long-running scheduler
 python -m pytest -q
 ```
+
+## Google Cloud deployment
+
+See [cloud/SETUP.md](cloud/SETUP.md): a daily Cloud Scheduler job runs a planner function that queues one Cloud Tasks task per start time.

@@ -2,3 +2,6 @@ requests>=2.31
 beautifulsoup4>=4.12
 # Windows has no system timezone database; zoneinfo needs this there.
 tzdata>=2024.1
+# Google Cloud version only
+google-cloud-tasks>=2.16
+functions-framework>=3.5
