@@ -1,0 +1,33 @@
+# Copy to config.toml (git-ignored) and fill in.
+
+[location]
+# Drik Panchang location id: pick your city on drikpanchang.com and copy the
+# "geoname-id" value from the page URL. 1277333 = Bengaluru (example only).
+geoname_id = "1277333"
+# IANA timezone of that location (Drik shows times in local time).
+timezone = "Asia/Kolkata"
+
+# One action per timing; it fires once at the start of the period.
+# Timings: brahma_muhurta, abhijit, amrit_kalam, nishita_muhurta, rahu_kalam
+# Remove a section to skip that timing.
+#
+# type = "log"      -> dry run, only logs
+# type = "webhook"  -> GET the url. ${VAR} is replaced by an environment
+#                      variable, so trigger tokens stay out of this file.
+
+[actions.brahma_muhurta]
+type = "log"
+# type = "webhook"
+# url = "${BRAHMA_TRIGGER_URL}"
+
+[actions.abhijit]
+type = "log"
+
+[actions.amrit_kalam]
+type = "log"
+
+[actions.nishita_muhurta]
+type = "log"
+
+[actions.rahu_kalam]
+type = "log"
