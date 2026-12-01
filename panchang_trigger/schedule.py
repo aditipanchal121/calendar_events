@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True, order=True)
 class Event:
-    at: datetime        # when to fire (currently the interval start)
+    at: datetime        # when to fire: the interval start minus any LEAD_TIME
     timing: str         # e.g. "rahu_kalam"
     end: datetime
 
@@ -25,6 +25,12 @@ class Event:
 
 
 DayGetter = Callable[[date], drik.DayPanchang]
+
+# Fire these timings this long before their start; others fire at the start.
+LEAD_TIME = {
+    "abhijit": timedelta(minutes=5),
+    "amrit_kalam": timedelta(minutes=5),
+}
 
 
 def build_events(
@@ -56,7 +62,7 @@ def build_events(
             log.warning("sanity %s: %s", d, p)
         for name in timings:
             for iv in day.timings.get(name, []):
-                ev = Event(iv.start, name, iv.end)
+                ev = Event(iv.start - LEAD_TIME.get(name, timedelta(0)), name, iv.end)
                 if now < ev.at <= now + horizon:
                     events[ev.key] = ev
     return sorted(events.values())

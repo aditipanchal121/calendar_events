@@ -1,4 +1,4 @@
-from datetime import date, datetime
+﻿from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -73,11 +73,11 @@ def test_build_events_merges_pages_and_dedupes():
     # Just after midnight on Dec 2: the 02:32 Amrit Kalam only exists on Dec 1's page.
     now = datetime(2026, 12, 2, 0, 5, tzinfo=IST)
     evs = [(e.timing, hm(e.at)) for e in build_events(now, set(drik.LABELS.values()), get)]
-    assert ("amrit_kalam", "2026-12-02 02:32") in evs
+    assert ("amrit_kalam", "2026-12-02 02:27") in evs
     assert ("brahma_muhurta", "2026-12-02 04:46") in evs
     assert ("rahu_kalam", "2026-12-02 12:09") in evs
     assert ("nishita_muhurta", "2026-12-02 23:44") in evs
-    assert ("amrit_kalam", "2026-12-03 02:03") in evs
+    assert ("amrit_kalam", "2026-12-03 01:58") in evs
     assert not any(t == "abhijit" for t, _ in evs)  # Wednesday
     assert len(evs) == len(set(evs))
     assert evs == sorted(evs, key=lambda x: x[1])

@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+﻿from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from panchang_trigger import cloud, drik, rules
@@ -73,6 +73,6 @@ def test_plan_keeps_overlapping_amrit_and_removes_overlapping_brahma():
             "brahma_muhurta": "https://b", "nishita_muhurta": "https://n"}
     result = cloud.plan(at(13, 0), urls, get, enqueue, remove)
     assert result.skipped == ["brahma_muhurta-20261201-1600"]
-    assert result.queued == ["rahu_kalam-20261201-1448", "amrit_kalam-20261201-1502",
+    assert result.queued == ["rahu_kalam-20261201-1448", "amrit_kalam-20261201-1457",
                              "nishita_muhurta-20261201-2345"]
     assert "brahma_muhurta-20261201-1600" not in queued

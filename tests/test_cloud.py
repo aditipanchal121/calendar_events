@@ -1,4 +1,4 @@
-from datetime import date, datetime
+﻿from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -39,9 +39,9 @@ def test_plan_queues_once_and_dedupes_reruns():
     now = datetime(2026, 12, 2, 0, 5, tzinfo=IST)
     first = cloud.plan(now, urls, get, q.enqueue, q.remove)
     assert first.queued == [
-        "amrit_kalam-20261202-0232",
+        "amrit_kalam-20261202-0227",
         "rahu_kalam-20261202-1209",
-        "amrit_kalam-20261203-0203",
+        "amrit_kalam-20261203-0158",
     ]
     assert q.tasks["rahu_kalam-20261202-1209"] == ("https://r", datetime(2026, 12, 2, 12, 9, tzinfo=IST))
 
