@@ -26,17 +26,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable
 from zoneinfo import ZoneInfo
 
-from . import drik
+from . import drik, rules
 from .schedule import DayGetter, Event, build_events
 
 log = logging.getLogger(__name__)
 
 HORIZON = timedelta(hours=26)  # daily runs overlap by 2 h; task names dedupe
-
-
-def should_fire(event: Event) -> bool:
-    """Hook for the extra condition you plan to add later. Fires everything for now."""
-    return True
 
 
 def task_id(event: Event) -> str:
@@ -53,18 +48,25 @@ class PlanResult:
 
 # enqueue(task_id, url, at) -> True if created, False if it already existed
 Enqueue = Callable[[str, str, datetime], bool]
+# remove(task_id) -> True if a queued task was deleted, False if there was none
+Remove = Callable[[str], bool]
 
 
-def plan(now: datetime, urls: dict[str, str], get_day: DayGetter, enqueue: Enqueue) -> PlanResult:
+def plan(now: datetime, urls: dict[str, str], get_day: DayGetter,
+         enqueue: Enqueue, remove: Remove) -> PlanResult:
     unknown = set(urls) - set(drik.LABELS.values())
     if unknown:
         raise ValueError(f"unknown timing(s) in TRIGGER_URLS: {sorted(unknown)}")
     result = PlanResult([], [], [])
-    for ev in build_events(now, set(urls), get_day, HORIZON):
+    events = build_events(now, set(urls), get_day, HORIZON)
+    fire, skip = rules.split(events, rules.overriding_periods(now.date(), get_day))
+    for ev in skip:
+        # Remove it if an earlier run (before this rule, or with different data) queued it.
+        remove(task_id(ev))
+        result.skipped.append(task_id(ev))
+    for ev in fire:
         tid = task_id(ev)
-        if not should_fire(ev):
-            result.skipped.append(tid)
-        elif enqueue(tid, urls[ev.timing], ev.at):
+        if enqueue(tid, urls[ev.timing], ev.at):
             result.queued.append(tid)
         else:
             result.already_queued.append(tid)
@@ -95,6 +97,22 @@ def cloud_tasks_enqueuer(queue: str) -> Enqueue:
     return enqueue
 
 
+def cloud_tasks_remover(queue: str) -> Remove:
+    from google.api_core.exceptions import NotFound
+    from google.cloud import tasks_v2
+
+    client = tasks_v2.CloudTasksClient()
+
+    def remove(tid: str) -> bool:
+        try:
+            client.delete_task(name=f"{queue}/tasks/{tid}")
+            return True
+        except NotFound:
+            return False
+
+    return remove
+
+
 def plan_http(request=None):
     """HTTP entry point for Cloud Run functions (called by Cloud Scheduler)."""
     from .schedule import drik_getter
@@ -107,6 +125,7 @@ def plan_http(request=None):
         urls,
         drik_getter(os.environ["GEONAME_ID"], tz),
         cloud_tasks_enqueuer(os.environ["TASKS_QUEUE"]),
+        cloud_tasks_remover(os.environ["TASKS_QUEUE"]),
     )
     summary = {"queued": result.queued, "already_queued": result.already_queued,
                "skipped": result.skipped}

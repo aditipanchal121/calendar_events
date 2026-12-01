@@ -23,18 +23,21 @@ class FakeQueue:
     def __init__(self):
         self.tasks = {}
 
-    def __call__(self, tid, url, at):
+    def enqueue(self, tid, url, at):
         if tid in self.tasks:
             return False
         self.tasks[tid] = (url, at)
         return True
+
+    def remove(self, tid):
+        return self.tasks.pop(tid, None) is not None
 
 
 def test_plan_queues_once_and_dedupes_reruns():
     urls = {"rahu_kalam": "https://r", "amrit_kalam": "https://a"}
     q = FakeQueue()
     now = datetime(2026, 12, 2, 0, 5, tzinfo=IST)
-    first = cloud.plan(now, urls, get, q)
+    first = cloud.plan(now, urls, get, q.enqueue, q.remove)
     assert first.queued == [
         "amrit_kalam-20261202-0232",
         "rahu_kalam-20261202-1209",
@@ -42,10 +45,11 @@ def test_plan_queues_once_and_dedupes_reruns():
     ]
     assert q.tasks["rahu_kalam-20261202-1209"] == ("https://r", datetime(2026, 12, 2, 12, 9, tzinfo=IST))
 
-    again = cloud.plan(now, urls, get, q)
+    again = cloud.plan(now, urls, get, q.enqueue, q.remove)
     assert again.queued == [] and again.already_queued == first.queued
 
 
 def test_unknown_timing_rejected():
+    q = FakeQueue()
     with pytest.raises(ValueError):
-        cloud.plan(datetime(2026, 12, 2, tzinfo=IST), {"rahu_kaalam": "x"}, get, FakeQueue())
+        cloud.plan(datetime(2026, 12, 2, tzinfo=IST), {"rahu_kaalam": "x"}, get, q.enqueue, q.remove)

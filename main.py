@@ -18,7 +18,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from panchang_trigger import actions as act
-from panchang_trigger import drik, runner, sanity
+from panchang_trigger import drik, rules, runner, sanity
 from panchang_trigger.schedule import Event, build_events, drik_getter
 
 
@@ -67,8 +67,13 @@ def main(argv: list[str] | None = None) -> int:
         for w in day.warnings + sanity.check(day):
             print("  WARNING:", w)
     elif args.cmd == "upcoming":
-        for e in build_events(datetime.now(tz), set(actions), drik_getter(geoname_id, tz)):
-            print(f"{e.at:%a %d %b %H:%M}  {e.timing}")
+        get_day = drik_getter(geoname_id, tz)
+        now = datetime.now(tz)
+        events = build_events(now, set(actions), get_day)
+        _, skipped = rules.split(events, rules.overriding_periods(now.date(), get_day))
+        for e in events:
+            note = "  (skipped: overlaps Rahu Kalam)" if e in skipped else ""
+            print(f"{e.at:%a %d %b %H:%M}  {e.timing}{note}")
     elif args.cmd == "fire":
         now = datetime.now(tz)
         actions[args.timing].fire(Event(now, args.timing, now))

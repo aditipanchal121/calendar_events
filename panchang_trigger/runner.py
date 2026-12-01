@@ -9,15 +9,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import rules
 from .actions import Action
 from .schedule import DayGetter, Event, build_events
 
 log = logging.getLogger(__name__)
-
-
-def should_fire(event: Event) -> bool:
-    """Hook for the extra condition you plan to add later. Fires everything for now."""
-    return True
 
 
 class FiredLog:
@@ -51,7 +47,9 @@ def run(
         if now >= next_refresh:
             try:
                 # Look back by the grace period so a just-started event still fires.
-                events = build_events(now - late_grace, set(actions), make_getter())
+                get_day = make_getter()
+                candidates = build_events(now - late_grace, set(actions), get_day)
+                events, _ = rules.split(candidates, rules.overriding_periods(now.date(), get_day))
                 next_refresh = now + refresh_every
                 log.info("schedule refreshed: %d upcoming events", len(events))
                 for e in events:
@@ -65,7 +63,7 @@ def run(
         for e in due:
             if now - e.at > late_grace:
                 log.warning("missed %s at %s (now %s); skipping", e.timing, e.at, now)
-            elif should_fire(e):
+            else:
                 try:
                     actions[e.timing].fire(e)
                 except Exception as err:
