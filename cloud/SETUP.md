@@ -74,6 +74,9 @@ gcloud iam service-accounts create panchang-planner
 gcloud projects add-iam-policy-binding mom-calender-516418 ^
   --member=serviceAccount:panchang-planner@mom-calender-516418.iam.gserviceaccount.com ^
   --role=roles/cloudtasks.enqueuer
+gcloud tasks queues add-iam-policy-binding panchang-triggers --location=us-central1 ^
+  --member=serviceAccount:panchang-planner@mom-calender-516418.iam.gserviceaccount.com ^
+  --role=roles/cloudtasks.taskDeleter
 gcloud secrets add-iam-policy-binding trigger-urls ^
   --member=serviceAccount:panchang-planner@mom-calender-516418.iam.gserviceaccount.com ^
   --role=roles/secretmanager.secretAccessor

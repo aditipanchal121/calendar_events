@@ -62,7 +62,10 @@ def plan(now: datetime, urls: dict[str, str], get_day: DayGetter,
     fire, skip = rules.split(events, rules.overriding_periods(now.date(), get_day))
     for ev in skip:
         # Remove it if an earlier run (before this rule, or with different data) queued it.
-        remove(task_id(ev))
+        try:
+            remove(task_id(ev))
+        except Exception as e:  # don't let one failed delete stop the rest of the plan
+            log.error("could not remove skipped task %s: %s", task_id(ev), e)
         result.skipped.append(task_id(ev))
     for ev in fire:
         tid = task_id(ev)
