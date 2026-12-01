@@ -1,9 +1,11 @@
 """Rules that decide whether an event fires.
 
-Rahu Kalam override: Rahu Kalam always fires at its start. Any other timing
-whose period overlaps a Rahu Kalam period at all is skipped, even if it
-starts before Rahu Kalam does. Periods that only touch (one ends exactly when
-the other starts) don't overlap.
+Rahu Kalam override: Rahu Kalam always fires at its start. Brahma Muhurta and
+Nishita Muhurta are skipped if their period overlaps a Rahu Kalam period at
+all, even if they start before it. That shouldn't happen (Rahu Kalam is
+daytime, those two are night), so this is a safety net. Abhijit and Amrit
+Kalam always fire, even when they overlap Rahu Kalam. Periods that only touch
+(one ends exactly when the other starts) don't overlap.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from .schedule import DayGetter, Event
 log = logging.getLogger(__name__)
 
 OVERRIDER = "rahu_kalam"
+OVERRIDDEN = {"brahma_muhurta", "nishita_muhurta"}  # timings Rahu Kalam can replace
 
 
 def overriding_periods(today: date, get_day: DayGetter) -> list[Interval]:
@@ -38,7 +41,7 @@ def overriding_periods(today: date, get_day: DayGetter) -> list[Interval]:
 
 
 def overridden_by(event: Event, periods: list[Interval]) -> Interval | None:
-    if event.timing == OVERRIDER:
+    if event.timing not in OVERRIDDEN:
         return None
     for p in periods:
         if event.at < p.end and p.start < event.end:
