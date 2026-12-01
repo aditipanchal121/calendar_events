@@ -27,7 +27,8 @@ def _expand_env(s: str) -> str:
     def sub(m: re.Match) -> str:
         if m.group(1) not in os.environ:
             raise KeyError(f"environment variable {m.group(1)} is not set")
-        return os.environ[m.group(1)]
+        # Strip quotes that cmd keeps literally, e.g. set VAR='https://...'
+        return os.environ[m.group(1)].strip().strip("'\"")
     return _ENV_RE.sub(sub, s)
 
 
@@ -52,6 +53,8 @@ class WebhookAction(Action):
 
     def fire(self, event: Event) -> None:
         url = _expand_env(self.url)
+        if not url.startswith(("http://", "https://")):
+            raise ValueError(f"webhook url for {event.timing} must start with http(s)://")
         last: Exception | None = None
         for attempt in range(1, self.retries + 1):
             try:
