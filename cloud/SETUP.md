@@ -138,6 +138,28 @@ Then wait for one real start time and confirm the Echo plays.
 **Stop any local `py main.py run`** once the cloud version is live, or the
 song plays twice.
 
+## Checking that triggers fired
+
+Delivery logging is on for the queue (`--log-sampling-ratio=1.0`), so every
+attempt to open a trigger link is logged with its result. Last 7 days:
+
+```bat
+gcloud logging read "resource.type=cloud_tasks_queue AND resource.labels.queue_id=panchang-triggers" ^
+  --freshness=7d --format="table(timestamp.date(tz=LOCAL),jsonPayload.task.basename(),jsonPayload.attemptResponseLog.status)"
+```
+
+`OK` means virtualsmarthome accepted the trigger. Anything else (e.g. `UNAVAILABLE`,
+`NOT_FOUND`) means that attempt failed; after 3 failures the task is dropped.
+
+What the planner queued each night:
+
+```bat
+gcloud functions logs read panchang-planner --limit=200 | findstr /C:"plan result"
+```
+
+In the console: Logging > Logs Explorer, query
+`resource.type="cloud_tasks_queue"`.
+
 ## Changing things later
 
 - Code: rerun the deploy command in step 6.
